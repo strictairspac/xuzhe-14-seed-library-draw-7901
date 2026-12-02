@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { activeItems } from '../core/exchange'
 import { meta } from '../core/workspace'
 import { evaluate } from '../domain/analysis'
 import { scenarios } from '../domain/controls'
@@ -6,8 +7,8 @@ import { useWorkspace } from '../store'
 import PlotPanel from '../components/PlotPanel'
 
 export default function Overview() {
-  const { items, runs, handoffs } = useWorkspace()
-  const current = runs[0] || { result: evaluate(items, scenarios[0].values) }
+  const { items, runs, handoffs, sync } = useWorkspace()
+  const current = runs[0] || { result: evaluate(activeItems(items, sync), scenarios[0].values) }
   return <main>
     <section className="hero">
       <div className="hero-copy">

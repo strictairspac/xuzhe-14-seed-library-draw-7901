@@ -58,6 +58,15 @@ html[data-industry="3"] .hero-figure { background: color-mix(in oklch, var(--acc
 .run-choice { text-align: left; display: grid; gap: 3px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); }
 .run-choice[aria-pressed=true] { border-left: 4px solid var(--accent); padding-left: 9px; background: var(--panel-strong); }
 .signed-note { padding: 13px 16px; background: var(--panel-strong); margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.merge-report { margin: 0 0 16px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--good); font-size: 14px; color: var(--fg); }
+.merge-report.warn { border-left-color: var(--warn); }
+.dispute-panel { margin-bottom: 20px; }
+.dispute-list { display: grid; gap: 16px; margin-top: 14px; }
+.dispute-card { border: 1px solid var(--line); border-left: 4px solid var(--warn); padding: 16px; background: var(--bg); }
+.dispute-card h3 { margin-bottom: 10px; }
+.dispute-card h3 small { color: var(--muted); font-weight: 400; }
+.dispute-card .table-scroll td.changed { background: var(--accent-soft); }
+.ruling-list { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
 @media (max-width: 980px) {
   .masthead { gap: 16px; padding-inline: 23px; }
   .masthead nav { gap: 14px; justify-content: start; }

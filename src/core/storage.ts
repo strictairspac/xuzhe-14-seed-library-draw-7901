@@ -1,3 +1,4 @@
+import { initSync } from './exchange'
 import { meta } from './workspace'
 import type { State } from './types'
 
@@ -8,6 +9,10 @@ export function readState(): State | undefined {
     const data = JSON.parse(localStorage.getItem(key) ?? 'null')
     if (!data || !Array.isArray(data.items) || !Array.isArray(data.runs) || !Array.isArray(data.handoffs)) return
     if (!['operator', 'reviewer', 'reader'].includes(data.role)) return
+    const sync = data.sync
+    if (!sync || typeof sync !== 'object' || typeof sync.base !== 'object' || !Array.isArray(sync.disputes) || !Array.isArray(sync.rulings)) {
+      data.sync = initSync(data.items)
+    }
     return data
   } catch {
     return undefined

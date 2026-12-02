@@ -10,12 +10,13 @@ import ScenarioPicker from '../components/ScenarioPicker'
 import SectionHead from '../components/SectionHead'
 
 export default function Workbench() {
-  const { items, role, runs } = useWorkspace()
+  const { items, role, runs, sync } = useWorkspace()
   const [scenarioIndex, setScenario] = useState(0)
   const [values, setValues] = useState({ ...scenarios[0].values })
   const [excluded, setExcluded] = useState<string[]>([])
   const [error, setError] = useState('')
   const run = runs[0]
+  const blocked = new Set(sync.disputes.map(dispute => dispute.id))
   function choose(index: number) {
     setScenario(index)
     setValues({ ...scenarios[index].values })
@@ -37,7 +38,9 @@ export default function Workbench() {
             onValue={value => setValues({ ...values, [field.key]: value })} />)}
         </div>
         <fieldset className="checklist"><legend>输入记录</legend>
-          {items.map(item => <label key={item.id}><input type="checkbox" checked={!excluded.includes(item.id)} onChange={() => toggle(item.id)} />{item.name}</label>)}
+          {items.map(item => <label key={item.id}><input type="checkbox" disabled={blocked.has(item.id)}
+            checked={!blocked.has(item.id) && !excluded.includes(item.id)} onChange={() => toggle(item.id)} />
+            {item.name}{blocked.has(item.id) && <small>（争议待裁定，暂不参与试算）</small>}</label>)}
         </fieldset>
         <div className="actions"><Button primary type="submit" disabled={role === 'reader'}>{meta.action}</Button>
           {run && <Link className="app-link" to="/handoff">转到{meta.modules[3]}</Link>}

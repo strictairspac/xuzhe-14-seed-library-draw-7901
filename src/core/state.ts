@@ -1,12 +1,16 @@
 import { fields, seedRecords } from '../domain/records'
 import { controls } from '../domain/controls'
+import { activeItems, buildExchange, initSync, mergeExchange, parseExchange, ruleDispute } from './exchange'
+import type { MergeReport } from './exchange'
+import { downloadJson } from './exports'
+import { meta } from './workspace'
 import { readState, writeState } from './storage'
 import { createSnapshot } from './snapshots'
 import { validateFields } from './validation'
 import type { Item, Parameters, Role, State } from './types'
 
 export function createWorkspace() {
-  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator' }
+  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator', sync: initSync(structuredClone(seedRecords)) }
   const observers = new Set<() => void>()
 
   function commit(next: State) {
@@ -38,9 +42,35 @@ export function createWorkspace() {
       if (current.role !== 'operator') return '当前身份仅可查看原始记录。'
       return commit({ ...current, items: current.items.filter(item => item.id !== id) })
     },
+    exportRegister() {
+      const file = buildExchange(current.items, current.sync, meta.title)
+      const stamp = file.exportedAt.slice(0, 16).replace(/[-:T]/g, '')
+      downloadJson(meta.slug + '-register-' + stamp + '.json', file)
+      return ''
+    },
+    importRegister(text: string): { error: string; report?: MergeReport } {
+      if (current.role !== 'operator') return { error: '请切换到录入员后导入登记文件。' }
+      const file = parseExchange(text)
+      if (typeof file === 'string') return { error: file }
+      for (const entry of file.entries) {
+        if (!entry.item) continue
+        const invalid = validateFields(fields, entry.item.values)
+        if (invalid) return { error: `登记「${entry.item.name || entry.id}」未通过校验：${invalid}` }
+      }
+      const merged = mergeExchange(current.items, current.sync, file)
+      const error = commit({ ...current, items: merged.items, sync: merged.sync })
+      return error ? { error } : { error: '', report: merged.report }
+    },
+    rule(id: string, choice: 'local' | 'incoming') {
+      if (current.role !== 'reviewer') return '请切换到复核员（轮值人）后裁定争议。'
+      if (!current.sync.disputes.some(dispute => dispute.id === id)) return '这条争议已经不存在。'
+      const ruled = ruleDispute(current.items, current.sync, id, choice)
+      return commit({ ...current, items: ruled.items, sync: ruled.sync })
+    },
     run(parameters: Parameters, scenario: string, selected: string[]) {
       if (current.role === 'reader') return '访客仅可查看已有结论。'
-      const items = current.items.filter(item => selected.includes(item.id))
+      const available = activeItems(current.items, current.sync)
+      const items = available.filter(item => selected.includes(item.id))
       if (!items.length) return '请至少选择一条记录。'
       const error = validateFields(controls, parameters)
       if (error) return error
